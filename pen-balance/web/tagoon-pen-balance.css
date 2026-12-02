@@ -1,0 +1,28 @@
+@font-face {
+  font-family: "Tagoon Pen Balance";
+  src: url("TagoonPenBalance-Thin.woff2") format("woff2");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100;
+}
+@font-face {
+  font-family: "Tagoon Pen Balance";
+  src: url("TagoonPenBalance-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Tagoon Pen Balance";
+  src: url("TagoonPenBalance-SemiBold.woff2") format("woff2");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Tagoon Pen Balance";
+  src: url("TagoonPenBalance-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+}
