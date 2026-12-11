@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.removeOverlaps import removeOverlaps
 
 from build import (
     FAMILY,
@@ -48,7 +49,8 @@ def compare_head(approved, release, label):
     expected = {k: v for k, v in vars(approved["head"]).items() if k not in changes}
     actual = {k: v for k, v in vars(release["head"]).items() if k not in changes}
     require(expected == actual, f"{label}: head metrics")
-    require(release["head"].fontRevision == float(VERSION), f"{label}: head version")
+    # head.fontRevision is 16.16 fixed point, so 1.001 is stored as 1.00099...
+    require(round(release["head"].fontRevision, 3) == float(VERSION), f"{label}: head version")
     require((approved["head"].flags ^ release["head"].flags) in ({0, 1 << 11} if release.flavor else {0}),
             f"{label}: head flags")
 
@@ -107,6 +109,15 @@ def compare_font(approved, release, label, style, weight):
                 f"{label}: upstream name ID {name_id}")
 
 
+def merged(data):
+    """Apply the same overlap merge as build.py (1.001) to the approved sample."""
+    with TTFont(BytesIO(data), recalcTimestamp=False) as font:
+        removeOverlaps(font)
+        out = BytesIO()
+        font.save(out)
+    return out.getvalue()
+
+
 def shape(executable, font_path):
     return [
         check_output([executable, "--no-glyph-names", "--output-format=json",
@@ -123,7 +134,7 @@ def verify(reference, release, harfbuzz):
         require(all(item.date_time == RELEASE_DATE for item in final.infolist()), "ZIP timestamps")
         folder = Path(work)
         for style, _, weight in STYLES:
-            original = approved.read(f"TagoonB4AER-{style}.ttf")
+            original = merged(approved.read(f"TagoonB4AER-{style}.ttf"))
             ttf = final.read(f"ttf/{POSTSCRIPT_FAMILY}-{style}.ttf")
             woff2 = final.read(f"web/{POSTSCRIPT_FAMILY}-{style}.woff2")
             approved_path, ttf_path, decoded_path = (folder / name for name in ("approved.ttf", "release.ttf", "decoded.ttf"))

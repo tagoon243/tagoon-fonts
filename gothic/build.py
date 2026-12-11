@@ -12,6 +12,7 @@ from unicodedata import name
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.removeOverlaps import removeOverlaps
 from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
 from fontTools.ttLib.tables.ttProgram import Program
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -19,10 +20,10 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parent
 FAMILY = "Tagoon Gothic"
 POSTSCRIPT_FAMILY = FAMILY.replace(" ", "")
-VERSION = "1.000"
+VERSION = "1.001"
 PACKAGE_NAME = f"{POSTSCRIPT_FAMILY}-{VERSION}.zip"
 STYLESHEET_NAME = FAMILY.lower().replace(" ", "-") + ".css"
-RELEASE_DATE = (2026, 12, 2, 0, 0, 0)
+RELEASE_DATE = (2026, 12, 5, 0, 0, 0)
 UPSTREAM = "source/PretendardVariable.ttf"
 UPSTREAM_SHA256 = "3090ccde0442bb347aa7685d9ba8b17436a60682df6e8f92a9a670de14056e22"
 STYLES = (
@@ -184,7 +185,7 @@ def set_release_metadata(font, style, weight):
         4: FAMILY if style == "Regular" else f"{FAMILY} {style}",
         5: f"Version {VERSION}",
         6: ps_name,
-        10: f"{FAMILY} is based on Pretendard Variable v1.3.9 and implements the approved B4 two-sided ae junctions.",
+        10: f"{FAMILY} is based on Pretendard Variable v1.3.9 and implements the approved B4 two-sided ae junctions with overlapping contours merged.",
         16: FAMILY,
         17: style,
     }
@@ -214,6 +215,13 @@ def build_font(upstream, style, source_weight, weight):
     with TTFont(BytesIO(upstream), recalcTimestamp=False) as font:
         instantiateVariableFont(font, {"wght": source_weight}, inplace=True)
         draw_outlines(font)
+        drawn = BytesIO()
+        font.save(drawn)
+    # 1.001: Pretendard draws strokes as overlapping contours. Fills look the same,
+    # but outline rendering (CSS text-stroke) shows the inner seams, so merge them.
+    # Merge from the saved 1.000 outlines so verify.py can repeat it on the approved sample.
+    with TTFont(BytesIO(drawn.getvalue()), recalcTimestamp=False) as font:
+        removeOverlaps(font)
         set_release_metadata(font, style, weight)
         data = BytesIO()
         font.save(data)
